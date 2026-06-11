@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Playbook de Segurança | Resposta a Incidentes em Servidores</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000000;
+            font-family: 'Roboto', sans-serif;
+            color: #ffffff;
+            line-height: 1.5;
+            padding: 2rem 1.5rem;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        h1, h2, h3, h4 {
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            border-left: 6px solid #EC6800;
+            padding-left: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        h2 {
+            font-size: 1.7rem;
+            margin: 1.6rem 0 1rem 0;
+            border-bottom: 2px solid #EC6800;
+            display: inline-block;
+            padding-bottom: 5px;
+        }
+
+        h3 {
+            font-size: 1.3rem;
+            margin: 1.2rem 0 0.6rem 0;
+            color: #EC6800;
+        }
+
+        p, li, .texto {
+            color: #ffffff;
+            font-weight: 400;
+        }
+
+        /* Botões estilo linha laranja */
+        .btn-acordeao, .btn-details {
+            background-color: transparent;
+            border: 2px solid #EC6800;
+            border-radius: 40px;
+            padding: 10px 24px;
+            font-family: 'Roboto', sans-serif;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.25s;
+            margin: 0.5rem 0.5rem 0.5rem 0;
+            display: inline-block;
+        }
+
+        .btn-acordeao:hover, .btn-details:hover {
+            background-color: #EC6800;
+            color: #000000;
+            border-color: #EC6800;
+        }
+
+        /* Cards das seções */
+        .card-secao {
+            background-color: #0a0a0a;
+            border: 1px solid #EC6800;
+            border-radius: 20px;
+            margin-bottom: 1.8rem;
+            overflow: hidden;
+        }
+
+        .card-header {
+            background-color: #111111;
+            padding: 1rem 1.6rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #EC6800;
+        }
+        .card-header h3 {
+            margin: 0;
+            color: #EC6800;
+        }
+        .icone-seta {
+            font-size: 1.6rem;
+            font-weight: 300;
+            color: #EC6800;
+            transition: transform 0.2s;
+        }
+        .card-conteudo {
+            padding: 0 1.6rem 1.6rem 1.6rem;
+            display: none;
+            background-color: #000000;
+        }
+        .card-conteudo.aberto {
+            display: block;
+        }
+
+        /* Tabelas */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            background-color: #000000;
+            color: white;
+        }
+        th, td {
+            border: 1px solid #EC6800;
+            padding: 10px 12px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background-color: #1f1f1f;
+            font-weight: 700;
+            color: #EC6800;
+        }
+        td.etapa {
+            background-color: #1a1a1a;
+            font-weight: 700;
+            width: 250px;
+            color: #EC6800;
+        }
+        .condicional {
+            background-color: #2a2a2a;
+            font-weight: 700;
+            text-align: center;
+            color: #EC6800;
+        }
+        label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        input[type=checkbox] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #EC6800;
+        }
+        input[type=radio] {
+            accent-color: #EC6800;
+        }
+        .critico-numero::before {
+            content: "🔴";
+            font-size: 0.8em;
+            margin-right: 4px;
+        }
+        .actions {
+            margin-top: 16px;
+            display: flex;
+            gap: 12px;
+        }
+        button.save-btn, button.clear-btn {
+            padding: 8px 16px;
+            font-family: 'Roboto', sans-serif;
+            font-size: 12px;
+            cursor: pointer;
+            border: 2px solid #EC6800;
+            border-radius: 40px;
+            background-color: transparent;
+            color: white;
+            transition: 0.25s;
+        }
+        button.save-btn:hover, button.clear-btn:hover {
+            background-color: #EC6800;
+            color: #000000;
+        }
+        .note {
+            margin-top: 8px;
+            color: #EC6800;
+            font-style: italic;
+        }
+
+        /* Grid de Cards para tipos de ataque */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin: 20px 0;
+        }
+        .card-ataque {
+            background: #0a0a0a;
+            border: 1px solid #EC6800;
+            border-radius: 20px;
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+        .card-ataque:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(236, 104, 0, 0.2);
+        }
+        .card-ataque h3 {
+            margin-bottom: 15px;
+            color: #EC6800;
+        }
+        .badge {
+            align-self: flex-start;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: white;
+            margin-top: 10px;
+        }
+        .bg-critico { background-color: #b70c0c; }
+        .bg-alto { background-color: #ff540d; }
+        .bg-medio { background-color: #ffc400; color: #000; }
+
+        /* Modal para tipos de ataque - completo */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(5px);
+            overflow-y: auto;
+        }
+        .modal-content {
+            background: #0a0a0a;
+            margin: 50px auto;
+            padding: 30px;
+            width: 90%;
+            max-width: 850px;
+            border-radius: 20px;
+            position: relative;
+            border: 1px solid #EC6800;
+        }
+        .close {
+            position: absolute;
+            top: 15px;
+            right: 25px;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #EC6800;
+        }
+        .close:hover { color: #EC6800; }
+        .modal-header h2 { border-bottom: none; margin-top: 0; color: #EC6800; }
+        .img-container { text-align: center; margin: 15px 0; background: #000000; padding: 10px; border-radius: 12px; }
+        .img-container img { max-width: 100%; max-height: 600px; border-radius: 8px; width: auto; height: auto; object-fit: contain;}
+        .playbook-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; background: #1a1a1a; padding: 20px; border-radius: 10px; margin: 15px 0; }
+        .step { font-size: 0.9rem; line-height: 1.4; }
+        .step strong { color: #EC6800; display: block; margin-bottom: 3px; }
+        .section { margin-bottom: 20px; }
+        .section h4 { color: #EC6800; margin-bottom: 10px; border-left: 3px solid #EC6800; padding-left: 12px; }
+
+        /* Formulário */
+        .form-container {
+            background-color: #0a0a0a;
+            padding: 20px;
+            border-radius: 16px;
+            margin-top: 10px;
+        }
+        .form-control, .form-select {
+            background-color: #000000;
+            border: 1px solid #EC6800;
+            color: white;
+            font-family: 'Roboto', sans-serif;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: #222;
+            border-color: #EC6800;
+            color: white;
+            box-shadow: none;
+        }
+        .form-label {
+            color: #EC6800;
+            font-weight: 500;
+        }
+        .form-check-label {
+            color: white;
+        }
+        h4.section-title {
+            background-color: #1f1f1f;
+            color: #EC6800;
+            padding: 10px 15px;
+            margin-top: 20px;
+            margin-bottom: 0;
+            font-size: 1rem;
+            text-transform: uppercase;
+            border-left: 4px solid #EC6800;
+        }
+        .title-bar {
+            height: 2px;
+            background-color: #EC6800;
+            margin-bottom: 20px;
+        }
+        .badge-laranja {
+            background-color: #ff8c0000;
+            border: 1px solid #EC6800;
+            border-radius: 30px;
+            padding: 0.2rem 0.9rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #EC6800;
+            display: inline-block;
+        }
+        .extra-info { display: none; margin-top: 20px; border-top: 1px solid #EC6800; padding-top: 15px; }
+        .tabela-evidencias { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        .destaque-tabela { background-color: #ff8c0011; padding: 8px; border-radius: 8px; margin-top: 5px; border-left: 3px solid #EC6800; }
+        pre { background-color: #1a1a1a; padding: 12px; border-radius: 8px; overflow-x: auto; color: #ffaa66; font-family: monospace; }
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            padding-top: 1.2rem;
+            border-top: 1px solid #EC6800;
+            font-size: 0.85rem;
+            color: #cccccc;
+        }
+        @media (max-width: 700px) {
+            body { padding: 1rem; }
+            th, td { padding: 6px; font-size: 0.8rem; }
+            .playbook-steps { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- TÍTULO PRINCIPAL -->
+    <h1>PLAYBOOK DE SEGURANÇA</h1>
+    <h1 style="font-size:1.6rem; border-left: none; margin-top:-5px;">Resposta a Incidentes em Servidores</h1>
+    <p style="font-size: 1.05rem; margin-bottom: 1rem; margin-top: 10px;">
+        Guia completo para tratamento de comprometimento de servidores – da prevenção à recuperação.
+    </p>
+    <div style="margin-bottom: 2rem; border-left: 3px solid #EC6800; padding-left: 1rem;">
+        <p>Este projeto tem o intuito de ajudar a comunidade de segurança da informação a estruturar a resposta a incidentes de forma eficiente, seguindo boas práticas reconhecidas internacionalmente. O conteúdo abrange desde a preparação e checklist operacional, passando pelo mapeamento de tipos de ataques, fluxo de resposta baseado nas fases do NIST e formulário de registro de evidências.</p>
+        <p><span class="badge-laranja">✔ Checklist NIST</span> <span class="badge-laranja">✔ Tipos de Ataque</span> <span class="badge-laranja">✔ Fluxo de Resposta</span> <span class="badge-laranja">✔ Evidências Forenses</span></p>
+    </div>
+
+    <!-- SEÇÃO 1: COMPROMETIMENTO DE SERVIDORES -->
+    <div class="card-secao">
+        <div class="card-header" onclick="toggleCard(this)">
+            <h3> 1. Comprometimento de Servidores</h3>
+            <span class="icone-seta">▼</span>
+        </div>
+        <div class="card-conteudo">
+            <p>O comprometimento de um servidor é particularmente perigoso porque fere a integridade e a confidencialidade dos dados institucionais. Quando um servidor é invadido ou controlado por um agente malicioso, os riscos incluem:</p>
+            <ul>
+                <li><strong>Exfiltração de dados sensíveis</strong> (pessoais, financeiros, propriedade intelectual)</li>
+                <li><strong>Manipulação de registros e sistemas críticos</strong></li>
+                <li><strong>Uso da infraestrutura</strong> como base para novos ataques (movimentação lateral)</li>
+                <li><strong>Comprometimento da fidedignidade</strong> das informações</li>
+            </ul>
+            <h3>Objetivos do Playbook</h3>
+            <ul>
+                <li>Identificação e Detecção de acessos não autorizados</li>
+                <li>Contenção e Erradicação rápida</li>
+                <li>Preservação Forense de evidências</li>
+                <li>Recuperação e Resiliência dos serviços</li>
+                <li>Aprimoramento Contínuo das defesas</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- SEÇÃO 2: CHECKLIST -->
+     <div class="card-secao">
+        <div class="card-header" onclick="toggleCard(this)">
+            <h3>2. Checklist de Resposta a Incidentes (NIST)</h3>
+            <span class="icone-seta">▼</span>
+        </div>
+        <div class="card-conteudo">
+            <p>O checklist é uma ferramenta essencial para garantir que todas as etapas sejam concluídas de forma organizada e eficiente. Registre de forma estruturada todas as fases do incidente, garantindo que pontos fortes sejam reconhecidos e falhas corrigidas.</p>
+            
+            <h3>1. Preparação</h3>
+            <table><tr><th>Etapa</th><th>Descrição</th></tr>
+                <tr><td class="etapa">Inventário de servidores</td><td><label><input type="checkbox" id="chk-1-1"> Garantir lista atualizada de ativos e responsáveis</label></td></tr>
+                <tr><td class="etapa">Monitoramento ativo SIEM/EDR</td><td><label><input type="checkbox" id="chk-1-2"> Validar se os sensores estão coletando logs corretamente</label></td></tr>
+                <tr><td class="etapa">Políticas de backup</td><td><label><input type="checkbox" id="chk-1-3"> Confirmar existência de cópias de segurança íntegras</label></td></tr>
+                <tr><td class="etapa">Playbooks de resposta</td><td><label><input type="checkbox" id="chk-1-4"> Verificar roteiro técnico para o incidente específico</label></td></tr>
+                <tr><td class="etapa">Contatos definidos</td><td><label><input type="checkbox" id="chk-1-5"> Validar canais de comunicação com equipes envolvidas</label></td></tr>
+            </table>
+
+            <h3>2. Detecção e Análise</h3>
+            <table><tr><th>Etapa</th><th>Descrição</th></tr>
+                <tr><td class="etapa">Alerta detectado</td><td><label><input type="checkbox" id="chk-2-1"> Registro oficial da detecção do alerta de segurança</label></td></tr>
+                <tr><td class="etapa">Coleta inicial</td><td><label><input type="checkbox" id="chk-2-2"> Reunir evidências preliminares do comprometimento</label></td></tr>
+                <tr><td class="etapa">Análise de logs</td><td><label><input type="checkbox" id="chk-2-3"> Analisar eventos para entender a natureza da ameaça</label></td></tr>
+                <tr><td class="etapa"><span class="critico-numero"></span> Incidente confirmado?</td><td><label><input type="checkbox" id="chk-2-4"> Validar se é um incidente real ou Falso Positivo</label></td></tr>
+                <tr><td class="etapa">Classificar severidade</td><td><label><input type="checkbox" id="chk-2-6"> Definir o nível de impacto (Baixo, Médio, Alto, Crítico)</label></td></tr>
+                <tr><td class="etapa">Notificar equipe</td><td><label><input type="checkbox" id="chk-2-7"> Acionar formalmente os responsáveis pela resolução</label></td></tr>
+            </table>
+
+            <h3>3. Contenção</h3>
+            <table><tr><th>Etapa</th><th>Descrição</th></tr>
+                <tr><td class="etapa"><span class="critico-numero"></span> Servidor crítico?</td><td><label><input type="checkbox" id="chk-3-1"> Avaliar criticidade para a Instituição</label></td></tr>
+                <tr><td colspan="2" class="condicional">Se SIM (Crítico)</td></tr>
+                <tr><td class="etapa">Isolar servidor</td><td><label><input type="checkbox" id="chk-3-2"> Desconectar o servidor da rede imediatamente</label></td></tr>
+                <tr><td colspan="2" class="condicional">Se NÃO (Não Crítico)</td></tr>
+                <tr><td class="etapa">Limitar acessos</td><td><label><input type="checkbox" id="chk-3-3"> Restringir comunicações suspeitas sem isolamento total</label></td></tr>
+                <tr><td colspan="2" class="condicional">Ações Comuns</td></tr>
+                <tr><td class="etapa">Bloquear contas suspeitas</td><td><label><input type="checkbox" id="chk-3-4"> Suspender credenciais comprometidas</label></td></tr>
+                <tr><td class="etapa">Desativar serviços</td><td><label><input type="checkbox" id="chk-3-5"> Parar processos afetados pela ameaça</label></td></tr>
+                <tr><td class="etapa">Preservar forense</td><td><label><input type="checkbox" id="chk-3-6"> Garantir integridade de discos e memória para investigação</label></td></tr>
+                <tr><td class="etapa"><span class="critico-numero"></span> Contenção eficaz?</td><td><label><input type="checkbox" id="chk-3-7"> Reavaliar e ampliar isolamento</label></td></tr>
+            </table>
+
+            <h3>4. Erradicação</h3>
+            <table><tr><th>Etapa</th><th>Descrição</th></tr>
+                <tr><td class="etapa">Identificar causa raiz</td><td><label><input type="checkbox" id="chk-4-1"> Descobrir o vetor de entrada da ameaça</label></td></tr>
+                <tr><td class="etapa">Remover malwares</td><td><label><input type="checkbox" id="chk-4-2"> Eliminar artefatos, backdoors e persistências</label></td></tr>
+                <tr><td class="etapa">Aplicar patches</td><td><label><input type="checkbox" id="chk-4-3"> Corrigir as vulnerabilidades exploradas</label></td></tr>
+                <tr><td class="etapa">Revisar permissões</td><td><label><input type="checkbox" id="chk-4-4"> Ajustar níveis de acesso e privilégios</label></td></tr>
+                <tr><td class="etapa">Trocar credenciais</td><td><label><input type="checkbox" id="chk-4-5"> Resetar senhas administrativas e de serviços</label></td></tr>
+            </table>
+
+            <h3>5. Recuperação</h3>
+            <table><tr><th>Etapa</th><th>Descrição</th></tr>
+                <tr><td class="etapa">Restaurar serviços</td><td><label><input type="checkbox" id="chk-5-1"> Reestabelecer as funções do servidor afetado</label></td></tr>
+                <tr><td class="etapa">Restaurar backups</td><td><label><input type="checkbox" id="chk-5-2"> Utilizar cópias de segurança confiáveis (clean backups)</label></td></tr>
+                <tr><td class="etapa">Monitoramento reforçado</td><td><label><input type="checkbox" id="chk-5-3"> Observar comportamento anômalo pós-restauração</label></td></tr>
+                <tr><td class="etapa"><span class="critico-numero"></span> Sistema estável?</td><td><label><input type="checkbox" id="chk-5-4"> Validar se o sistema opera sem riscos</label></td></tr>
+                <tr><td class="etapa">Reintegrar ao ambiente</td><td><label><input type="checkbox" id="chk-5-6"> Retorno total à produção</label></td></tr>
+            </table>
+
+            <h3>6. Pós-Incidente</h3>
+            <table><tr><th>Etapa</th><th>Descrição</th></tr>
+                <tr><td class="etapa">Documentar incidente</td><td><label><input type="checkbox" id="chk-6-1"> Registro completo da cronologia e ações tomadas</label></td></tr>
+                <tr><td class="etapa">Atualizar playbooks</td><td><label><input type="checkbox" id="chk-6-2"> Ajustar roteiros com base nas falhas encontradas</label></td></tr>
+                <tr><td class="etapa">Revisar controles</td><td><label><input type="checkbox" id="chk-6-3"> Implementar novas camadas de defesa se necessário</label></td></tr>
+                <tr><td class="etapa">Treinar equipe</td><td><label><input type="checkbox" id="chk-6-4"> Disseminar conhecimento adquirido para o time</label></td></tr>
+                <tr><td class="etapa">Relatório executivo</td><td><label><input type="checkbox" id="chk-6-5"> Criar documento de resumo para a alta gestão</label></td></tr>
+            </table>
+
+            <div class="actions">
+                <button class="save-btn" id="save-btn">Salvar checklist</button>
+                <button class="clear-btn" id="clear-btn">Limpar checklist</button>
+            </div>
+            <p class="note">Nota: Itens marcados com 🔴 indicam pontos de decisão crítica no fluxo operacional.</p>
+        </div>
+    </div>
+
+    <!-- SEÇÃO 3: TIPOS DE ATAQUES COM MODAIS COMPLETOS -->
+    <div class="card-secao">
+        <div class="card-header" onclick="toggleCard(this)">
+            <h3> 3. Mapeamento de Tipos de Ataques</h3>
+            <span class="icone-seta">▼</span>
+        </div>
+        <div class="card-conteudo">
+            <p>O mapeamento de tipos de ataques é crucial para entender as ameaças. Clique nos cards para ver detalhes completos, ações de mitigação e campo para imagens.</p>
+            
+            <div class="cards-grid">
+                <div class="card-ataque" onclick="openModal('modal-acesso')"><h3>Acesso e Controle de Privilégios</h3><p>Comprometimento de credenciais, elevação de privilégios.</p><span class="badge bg-critico">Crítico</span></div>
+                <div class="card-ataque" onclick="openModal('modal-dados')"><h3>Roubo de Dados e Exfiltração</h3><p>Exfiltração de informações sensíveis.</p><span class="badge bg-critico">Crítico</span></div>
+                <div class="card-ataque" onclick="openModal('modal-lateral')"><h3>Persistência e Movimentação Lateral</h3><p>Infiltração em outros ativos da rede.</p><span class="badge bg-alto">Alto</span></div>
+                <div class="card-ataque" onclick="openModal('modal-recursos')"><h3>Infraestrutura e Abuso de Recursos</h3><p>Mineração de criptoativos ou botnets.</p><span class="badge bg-alto">Alto</span></div>
+                <div class="card-ataque" onclick="openModal('modal-ddos')"><h3>Ataque DDoS</h3><p>Saturação de banda ou recursos.</p><span class="badge bg-alto">Alto</span></div>
+                <div class="card-ataque" onclick="openModal('modal-dos')"><h3>Ataque DoS</h3><p>Esgotamento de recursos via vulnerabilidades.</p><span class="badge bg-medio">Médio</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEÇÃO 4: FASES NIST COMPLETAS -->
+        <!-- SEÇÃO 4: FASES NIST COMPLETAS -->
+    <div class="card-secao">
+        <div class="card-header" onclick="toggleCard(this)">
+            <h3>🔄 4. Tratamento de Incidentes - Fases NIST</h3>
+            <span class="icone-seta">▼</span>
+        </div>
+        <div class="card-conteudo">
+            <p>O framework NIST (National Institute of Standards and Technology) define um ciclo de resposta a incidentes com 7 fases, desde a preparação até o pós-incidente. Cada fase possui ações específicas para garantir a contenção, erradicação e recuperação eficiente dos serviços.</p>
+
+            <!-- Fase 1: Preparação -->
+            <h3>Fase 1: Preparação</h3>
+            <p>A preparação foca no <strong>Hardening (fortalecimento) dos ativos</strong> e na <strong>redução da superfície de ataque</strong>. O objetivo é garantir a integridade e confidencialidade dos dados críticos, minimizando riscos de exfiltração e sequestro de dados (Ransomware).</p>
+            <button class="btn-details" onclick="toggleDetails('d1_prep')">VER PROCEDIMENTOS COMPLETOS ↓</button>
+            <div id="d1_prep" class="extra-info">
+                <h4>1. IMPLEMENTAÇÃO DE EDR/ANTIVÍRUS</h4>
+                <p>Instalação de agentes de detecção e resposta em todos os servidores críticos.</p>
+                <dt><strong>Objetivo:</strong></dt>
+                <dd>Monitoramento contínuo de atividades maliciosas e resposta automatizada a ameaças.</dd>
+                <br>
+                <dt><strong>Implementação:</strong></dt>
+                <ul>
+                    <li>Selecionar solução EDR (Endpoint Detection and Response) compatível com os sistemas</li>
+                    <li>Instalar agentes em todos os servidores críticos</li>
+                    <li>Configurar políticas de detecção baseadas em comportamento</li>
+                    <li>Integrar com SIEM para correlação de eventos</li>
+                </ul>
+                
+                <h4>2. GESTÃO DE VULNERABILIDADES</h4>
+                <p>Ciclo mensal de varreduras e aplicação de patches (atualizações) de segurança.</p>
+                <dt><strong>Processo:</strong></dt>
+                <ul>
+                    <li><strong>Varredura semanal:</strong> Identificação de vulnerabilidades em servidores expostos</li>
+                    <li><strong>Priorização:</strong> Classificação por criticidade (CVSS Score)</li>
+                    <li><strong>Correção:</strong> Aplicação de patches em janelas de manutenção predefinidas</li>
+                    <li><strong>Validação:</strong> Verificação pós-implantação</li>
+                </ul>
+                
+                <h4>3. CONTROLE DE ACESSO E MFA</h4>
+                <p>Garantir que 100% dos acessos administrativos exijam Múltiplo Fator de Autenticação.</p>
+                <dt><strong>Implementação:</strong></dt>
+                <ul>
+                    <li>Configurar MFA para acesso SSH, RDP e consoles administrativos</li>
+                    <li>Implementar políticas de senha forte (mínimo 12 caracteres, complexidade)</li>
+                    <li>Estabelecer controle de acesso baseado em função (RBAC)</li>
+                    <li>Auditar regularmente contas privilegiadas</li>
+                </ul>
+                
+                <h4>4. BACKUPS IMUTÁVEIS</h4>
+                <p>Configurar backups que não podem ser alterados ou deletados por processos do servidor, protegendo contra Ransomware.</p>
+                <dt><strong>Estratégia 3-2-1:</strong></dt>
+                <ul>
+                    <li><strong>3 cópias</strong> dos dados (original + 2 backups)</li>
+                    <li><strong>2 tipos diferentes</strong> de mídia de armazenamento</li>
+                    <li><strong>1 cópia offline</strong> ou fora do local</li>
+                </ul>
+                
+                <h4>5. HARDENING DE SISTEMAS</h4>
+                <p>Aplicação de configurações de segurança rigorosas seguindo benchmarks CIS.</p>
+                <dt><strong>Áreas críticas:</strong></dt>
+                <ul>
+                    <li><strong>Configuração do SO:</strong> Desabilitar serviços desnecessários, remover contas padrão</li>
+                    <li><strong>Configuração de rede:</strong> Firewall host-based, filtragem de portas</li>
+                    <li><strong>Configuração de aplicação:</strong> Segurança de servidores web, banco de dados</li>
+                    <li><strong>Configuração de logs:</strong> Centralização, retenção adequada</li>
+                </ul>
+                
+                <h4>6. PLANO DE RESPOSTA A INCIDENTES</h4>
+                <p>Desenvolvimento e teste regular do plano de resposta a incidentes.</p>
+                <dt><strong>Componentes essenciais:</strong></dt>
+                <ul>
+                    <li><strong>Equipe de resposta:</strong> Designação clara de responsabilidades</li>
+                    <li><strong>Procedimentos:</strong> Passos detalhados para cada tipo de incidente</li>
+                    <li><strong>Comunicação:</strong> Lista de contatos, templates de comunicação</li>
+                    <li><strong>Testes:</strong> Exercícios regulares (tabletop exercises)</li>
+                </ul>
+            </div>
+
+            <!-- Fase 2: Detecção -->
+            <h3>Fase 2: Detecção</h3>
+            <p>A detecção visa identificar <strong>indicadores de comprometimento (IoC)</strong> e <strong>atividades anômalas</strong> que sugiram a presença de um invasor no sistema.</p>
+            <button class="btn-details" onclick="toggleDetails('d2_det')">VER ANÁLISE COMPLETA ↓</button>
+            <div id="d2_det" class="extra-info">
+                <h4>SINAIS DE ALERTA - INDICADORES DE COMPROMETIMENTO (IOC)</h4>
+                
+                <table class="tabela-evidencias">
+                    <thead>
+                        <tr><th>CATEGORIA</th><th>INDICADORES DE COMPROMETIMENTO</th><th>EXEMPLOS</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Logins Atípicos</strong></td><td>Sucesso de login em horários não comerciais ou via IPs geograficamente incoerentes</td><td>Login root às 03:00 de IP externo suspeito</td></tr>
+                        <tr><td><strong>Alteração de Arquivos Críticos</strong></td><td>Mudanças em binários do sistema ou arquivos de configuração (/etc/passwd, chaves SSH)</td><td>Modificação não autorizada em /etc/passwd</td></tr>
+                        <tr><td><strong>Consumo de Recursos</strong></td><td>Picos de CPU sem carga de usuários (mineradores) ou alto tráfego de saída (exfiltração)</td><td>CPU a 100% no servidor de DNS às 02:00</td></tr>
+                        <tr><td><strong>Novas Conexões</strong></td><td>Servidores estabelecendo conexões externas para portas de Comando e Controle (C2)</td><td>Conexão para IP externo na porta 4444</td></tr>
+                        <tr><td><strong>Processos Suspeitos</strong></td><td>Execução de binários não autorizados ou com nomes similares a processos legítimos</td><td>Processo "systemd-up" consumindo alta CPU</td></tr>
+                    </tbody>
+                </table>
+                
+                <h4>→ PROCESSO DE TOMADA DE DECISÃO</h4>
+                <p>O incidente é confirmado quando a <strong>análise cruzada de telemetria</strong> (Logs de Eventos, Tráfego de Rede e EDR) indica que a atividade não possui justificativa técnica ou administrativa.</p>
+                
+                <div style="background-color: #1a1a1a; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #EC6800;">
+                    <h5>Etapas de Validação:</h5>
+                    <ol>
+                        <li><strong>Coleta de Dados:</strong> Reunir logs de múltiplas fontes (SIEM, EDR, firewall)</li>
+                        <li><strong>Correlação:</strong> Identificar padrões entre eventos aparentemente desconexos</li>
+                        <li><strong>Contextualização:</strong> Verificar se há manutenções programadas ou atividades legítimas</li>
+                        <li><strong>Classificação:</strong> Determinar a gravidade baseada no impacto potencial</li>
+                        <li><strong>Documentação:</strong> Registrar todas as evidências para análise forense</li>
+                    </ol>
+                </div>
+                
+                <h4>→ DÚVIDA OU INCERTEZA (FALSO POSITIVO)</h4>
+                <p>Quando houver comportamento suspeito mas não claramente malicioso:</p>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin: 20px 0;">
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px; border: 1px solid #EC6800;">
+                        <h5>Análise de Contexto</h5>
+                        <p>Verificar se há uma janela de manutenção programada ou se a ação partiu de um administrador legítimo.</p>
+                        <ul><li>Consultar calendário de manutenções</li><li>Verificar com a equipe responsável</li><li>Analisar histórico de atividades similares</li></ul>
+                    </div>
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px; border: 1px solid #EC6800;">
+                        <h5>Monitoramento Reforçado</h5>
+                        <p>Aplicar "Observação Ativa" sem isolamento imediato, coletando mais evidências.</p>
+                        <ul><li>Aumentar verbosidade dos logs</li><li>Configurar alertas específicos</li><li>Monitorar comportamento em tempo real</li></ul>
+                    </div>
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px; border: 1px solid #EC6800;">
+                        <h5>Automação</h5>
+                        <p>Confirmar IoCs conhecidos via ferramentas para reduzir o MTTD.</p>
+                        <ul><li>Integração SIEM-EDR</li><li>Playbooks automatizados de resposta</li><li>Correlação automática de eventos</li></ul>
+                    </div>
+                </div>
+                
+                <h4>FERRAMENTAS DE DETECÇÃO</h4>
+                <table class="tabela-evidencias">
+                    <thead><tr><th>FERRAMENTA</th><th>FUNÇÃO</th><th>COBERTURA</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>SIEM</strong></td><td>Correlação de logs, detecção de anomalias</td><td>Todos os servidores críticos</td></tr>
+                        <tr><td><strong>EDR</strong></td><td>Monitoramento de endpoints, detecção comportamental</td><td>Servidores Windows e Linux</td></tr>
+                        <tr><td><strong>IDS/IPS</strong></td><td>Detecção de tráfego malicioso na rede</td><td>Perímetro de rede, segmentos críticos</td></tr>
+                        <tr><td><strong>WAF</strong></td><td>Proteção de aplicações web</td><td>Aplicações críticas</td></tr>
+                        <tr><td><strong>File Integrity Monitoring</strong></td><td>Detecção de alterações em arquivos críticos</td><td>/etc, /bin, /usr/bin em servidores Linux</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Fase 3: Análise -->
+            <h3>Fase 3: Análise</h3>
+            <p>Investigação minuciosa para determinar a profundidade da invasão e coletar evidências forenses.</p>
+            <button class="btn-details" onclick="toggleDetails('d3_analise')">ANÁLISE FORENSE COMPLETA ↓</button>
+            <div id="d3_analise" class="extra-info">
+                <h4>COLETA DE EVIDÊNCIAS FORENSES</h4>
+                <p>O foco é entender o vetor de entrada, quais dados foram acessados e se o comprometimento se espalhou.</p>
+                
+                <table class="tabela-evidencias">
+                    <thead><tr><th width="30%">AÇÕES</th><th width="70%">EVIDÊNCIAS PRIORITÁRIAS</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>Identificar o vetor de entrada</strong></td><td>Logs de acesso Web (Apache/Nginx) e logs de Auditoria do SO<div class="destaque-tabela"><strong>Exemplo:</strong> Login SSH bem-sucedido de IP externo às 02:30</div></td></tr>
+                        <tr><td><strong>Mapear movimentação lateral</strong></td><td>Registros de conexões internas (RDP, SSH, SMB) entre servidores<div class="destaque-tabela"><strong>Exemplo:</strong> Conexão do servidor Web para o servidor de banco de dados</div></td></tr>
+                        <tr><td><strong>Analisar persistência</strong></td><td>Verificação de novas tarefas agendadas (Cron/Scheduled Tasks)<div class="destaque-tabela"><strong>Exemplo:</strong> Nova tarefa cron executando script desconhecido</div></td></tr>
+                        <tr><td><strong>Detectar exfiltração</strong></td><td>Logs de Firewall de borda e volumetria de tráfego de saída<div class="destaque-tabela"><strong>Exemplo:</strong> 10GB de saída para IP externo em 2 horas</div></td></tr>
+                        <tr><td><strong>Preservar registros</strong></td><td>Imagem forense do disco e Dump da memória RAM para análise de malware</td></tr>
+                    </tbody>
+                </table>
+                
+                <h4>TÉCNICAS DE ANÁLISE FORENSE</h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin: 20px 0;">
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px; border-left: 3px solid #EC6800;">
+                        <h4>Análise de Memória RAM (Live Forensics)</h4>
+                        <p>Dump de memória para identificar malwares residentes e comandos executados sem rastros.</p>
+                        <ul><li><strong>Ferramentas:</strong> Volatility, Rekall, FTK Imager</li><li><strong>Foco:</strong> Processos ocultos, conexões de rede</li><li><strong>Importância:</strong> Dados voláteis são perdidos no reboot</li></ul>
+                    </div>
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px; border-left: 3px solid #EC6800;">
+                        <h4>Análise de Timeline</h4>
+                        <p>Investigar datas de criação/modificação de arquivos para reconstruir passos do invasor.</p>
+                        <ul><li><strong>Ferramentas:</strong> Sleuth Kit, Autopsy, Plaso</li><li><strong>Foco:</strong> MAC times (Modified, Accessed, Changed)</li></ul>
+                    </div>
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px; border-left: 3px solid #EC6800;">
+                        <h4>Rastreamento de Movimentação Lateral</h4>
+                        <p>Verificar logs de conexões internas (SMB, RDP, SSH).</p>
+                        <ul><li><strong>Ferramentas:</strong> Log analysis (ELK Stack), Network forensics</li><li><strong>Foco:</strong> Conexões entre hosts internos</li></ul>
+                    </div>
+                </div>
+                
+                <h4>MAPEAMENTO MITRE ATT&CK</h4>
+                <table class="tabela-evidencias">
+                    <thead><tr><th>TÁTICA MITRE</th><th>TÉCNICAS IDENTIFICADAS</th><th>INDICADORES</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>Initial Access</strong></td><td>Exploração de serviços públicos, Phishing</td><td>SSH brute force, exploração de vulnerabilidade</td></tr>
+                        <tr><td><strong>Execution</strong></td><td>Command and Scripting Interpreter</td><td>Execução de script Python via cron</td></tr>
+                        <tr><td><strong>Persistence</strong></td><td>Boot or Logon Autostart Execution</td><td>Novo serviço systemd, entrada no crontab</td></tr>
+                        <tr><td><strong>Privilege Escalation</strong></td><td>Exploitation for Privilege Escalation</td><td>Uso de CVE-2021-4034 (PwnKit)</td></tr>
+                        <tr><td><strong>Defense Evasion</strong></td><td>Indicator Removal</td><td>Limpeza de logs, desativação de antivírus</td></tr>
+                        <tr><td><strong>Lateral Movement</strong></td><td>Remote Services</td><td>Conexão SSH entre servidores internos</td></tr>
+                        <tr><td><strong>Exfiltration</strong></td><td>Exfiltration Over C2 Channel</td><td>Upload para servidor FTP externo, DNS tunneling</td></tr>
+                    </tbody>
+                </table>
+                
+                <h4>DOCUMENTAÇÃO DO ESCOPO</h4>
+                <div style="background-color: #1a1a1a; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #EC6800;">
+                    <p><strong>Informações críticas a documentar:</strong></p>
+                    <ul>
+                        <li><strong>Tempo de permanência (Dwell Time):</strong> Período total que o atacante esteve no sistema</li>
+                        <li><strong>Servidores comprometidos:</strong> Lista completa de hosts afetados</li>
+                        <li><strong>Credenciais comprometidas:</strong> Contas administrativas utilizadas</li>
+                        <li><strong>Dados acessados:</strong> Bases de dados, arquivos sensíveis</li>
+                        <li><strong>Ferramentas utilizadas:</strong> Malwares, scripts, utilitários</li>
+                        <li><strong>Vetores de saída:</strong> IPs e portas para exfiltração e C2</li>
+                    </ul>
+                </div>
+                
+                <h4>COMANDOS PARA COLETA DE EVIDÊNCIAS VOLÁTEIS (LINUX)</h4>
+                <pre style="background-color: #1a1a1a; color: #EC6800; padding: 15px; border-radius: 8px; overflow-x: auto;">
+# Coleta básica de evidências voláteis
+ps auxf > /tmp/processos.txt
+netstat -tulpn > /tmp/conexoes.txt
+lsof -i > /tmp/portas_ativas.txt
+ss -tulpn > /tmp/socket_stats.txt
+w > /tmp/logged_in_users.txt
+last > /tmp/login_history.txt
+history > /tmp/history_comandos.txt
+cat /var/log/auth.log | grep -i "failed\|accepted" > /tmp/auth_analysis.txt
+
+# Dump de memória (requer ferramentas especiais)
+# LiME, fmem, ou dump via /proc/kcore</pre>
+            </div>
+
+            <!-- Fase 4: Contenção -->
+            <h3>Fase 4: Contenção</h3>
+            <p>Interromper o ataque e prevenir danos adicionais com classificação baseada na criticidade.</p>
+            <button class="btn-details" onclick="toggleDetails('d4_cont')">ESTRATÉGIAS DE CONTENÇÃO ↓</button>
+            <div id="d4_cont" class="extra-info">
+                <h4>CLASSIFICAÇÃO E RESPOSTA POR CRITICIDADE</h4>
+                <table class="tabela-evidencias">
+                    <thead><tr><th>CRITÉRIOS</th><th>TEMPO DE REAÇÃO</th><th>AÇÕES IMEDIATAS</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>Ransomware ativo, exfiltração ou acesso Root confirmado</strong></td><td style="text-align:center; color:#EC6800;">Imediato (Minutos)</td><td>Isolar servidor (Quarentena); suspender contas administrativas<div class="destaque-tabela"><strong>Prioridade máxima:</strong> Proteger dados críticos</div></td></tr>
+                        <tr><td><strong>Web Shell detectada ou tentativa de escalonamento</strong></td><td style="text-align:center; color:#EC6800;">Até 30 Minutos</td><td>Bloquear IPs atacantes; reset de credenciais<div class="destaque-tabela"><strong>Prioridade alta:</strong> Impedir controle remoto</div></td></tr>
+                        <tr><td><strong>Cryptojacking ou Malware temporário</strong></td><td style="text-align:center; color:#EC6800;">Até 2 Horas</td><td>Encerrar processos maliciosos; isolar diretórios de escrita</td></tr>
+                        <tr><td><strong>Brute Force sem sucesso</strong></td><td style="text-align:center; color:#EC6800;">Até 4 Horas</td><td>Atualizar listas de bloqueio; fortalecer políticas de senha</td></tr>
+                    </tbody>
+                </table>
+                
+                <h4>ESTRATÉGIAS DE ISOLAMENTO</h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin: 20px 0;">
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px; border-left: 3px solid #EC6800;">
+                        <h4>Isolamento Lógico (VLAN/ACL)</h4>
+                        <p>Restringir acesso de rede sem desconectar fisicamente.</p>
+                        <ul><li>VLAN de Quarentena</li><li>ACLs para bloquear tráfego exceto análise</li><li>Vantagem: mantém servidor online para forense</li></ul>
+                    </div>
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px; border-left: 3px solid #EC6800;">
+                        <h4>Isolamento Físico</h4>
+                        <p>Desconectar fisicamente da rede para contenção imediata.</p>
+                        <ul><li>Remover cabo de rede</li><li>Desabilitar porta no switch</li><li>Power Off (último recurso)</li></ul>
+                    </div>
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px; border-left: 3px solid #EC6800;">
+                        <h4>Isolamento de Aplicação</h4>
+                        <p>Restringir apenas serviços comprometidos.</p>
+                        <ul><li>Parar serviço específico</li><li>Bloquear porta específica</li><li>Minimiza impacto nos negócios</li></ul>
+                    </div>
+                </div>
+                
+                <h4>PRESERVAÇÃO DE EVIDÊNCIAS VOLÁTEIS</h4>
+                <div style="background-color: #1a1a1a; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #EC6800;">
+                    <p><strong>ATENÇÃO:</strong> Evitar reinício imediato do servidor (reboot) para não apagar evidências voláteis na memória RAM.</p>
+                    <h5>Evidências voláteis a preservar:</h5>
+                    <ul>
+                        <li><strong>Memória RAM:</strong> Processos ativos, conexões de rede, credenciais em texto claro</li>
+                        <li><strong>Conexões de Rede:</strong> Sessões estabelecidas, portas abertas</li>
+                        <li><strong>Processos em Execução:</strong> Malwares, ferramentas de ataque</li>
+                        <li><strong>Arquivos Temporários:</strong> Artefatos que podem ser apagados no reboot</li>
+                    </ul>
+                </div>
+                
+                <h4>PROTEÇÃO DE SERVIDORES ADJACENTES</h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin: 20px 0;">
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px;">
+                        <h5>Análise de Conectividade</h5>
+                        <ul><li>Verificar logs de conexões para outros hosts</li><li>Analisar tráfego no mesmo segmento</li><li>Identificar comunicações suspeitas (últimos 7 dias)</li></ul>
+                    </div>
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px;">
+                        <h5>Auditoria de Credenciais</h5>
+                        <ul><li>Identificar contas administrativas usadas</li><li>Verificar reutilização de credenciais</li><li>Forçar troca de senhas compartilhadas</li></ul>
+                    </div>
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px;">
+                        <h5>Monitoramento Reforçado</h5>
+                        <ul><li>Aumentar verbosidade de logs</li><li>Configurar alertas específicos</li><li>Monitorar tentativas de acesso suspeitas</li></ul>
+                    </div>
+                </div>
+                
+                <h4>COMUNICAÇÃO DURANTE A CONTENÇÃO</h4>
+                <div style="background-color: #1a1a1a; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #EC6800;">
+                    <ul>
+                        <li><strong>Equipe Técnica:</strong> Canal dedicado com atualizações em tempo real</li>
+                        <li><strong>Gestão:</strong> Briefings periódicos (a cada 30 min em incidentes críticos)</li>
+                        <li><strong>Usuários Afetados:</strong> Comunicação clara sobre indisponibilidade</li>
+                        <li><strong>Registro:</strong> Documentar decisões e ações no sistema de tickets</li>
+                    </ul>
+                    <div style="margin-top: 15px; padding: 15px; background-color: #0a0a0a; border-radius: 8px;">
+                        <strong>Template de Comunicação:</strong>
+                        <p><em>"Estamos enfrentando um incidente de segurança que afeta temporariamente o serviço [NOME]. Nossa equipe técnica está trabalhando ativamente para resolver a situação. Estimamos que o serviço estará restaurado em aproximadamente [TEMPO]."</em></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fase 5: Erradicação -->
+            <h3>Fase 5: Erradicação</h3>
+            <p>Eliminar completamente as causas raiz do ataque, removendo todos os vestígios do invasor.</p>
+            <button class="btn-details" onclick="toggleDetails('d5_erad')">PROCEDIMENTOS DE ERRADICAÇÃO ↓</button>
+            <div id="d5_erad" class="extra-info">
+                <h4>ELIMINAÇÃO DE PONTOS DE EXPOSIÇÃO ATIVA</h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin: 20px 0;">
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px; border-left: 3px solid #EC6800;">
+                        <h4>Remover Web Shells e Backdoors</h4>
+                        <ul><li>Locais comuns: /tmp, /dev/shm, diretórios de upload</li><li>Ferramentas: ClamAV, rkhunter, chkrootkit</li><li>Comparar com baseline conhecida</li></ul>
+                    </div>
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px; border-left: 3px solid #EC6800;">
+                        <h4>Encerrar Processos Maliciosos</h4>
+                        <ul><li>Identificação: ps aux, top, htop</li><li>Sinais: Alto uso de CPU por processos desconhecidos</li><li>Encerramento: kill -9 [PID]</li></ul>
+                    </div>
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px; border-left: 3px solid #EC6800;">
+                        <h4>Expurgar Contas e Chaves</h4>
+                        <ul><li>Verificar /etc/passwd, /etc/shadow</li><li>Revogar chaves SSH em ~/.ssh/authorized_keys</li><li>userdel para remover usuários suspeitos</li></ul>
+                    </div>
+                </div>
+                
+                <h4>CORREÇÃO DE VULNERABILIDADES E HARDENING</h4>
+                <table class="tabela-evidencias">
+                    <thead><tr><th>OBJETIVO</th><th>PROCEDIMENTOS</th><th>RESPONSÁVEL</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>Sanear Vetor de Entrada</strong></td><td>Aplicar patches de segurança críticos (CVEs)</td><td>Administradores de Sistema</td></tr>
+                        <tr><td><strong>Reset de Credenciais</strong></td><td>Forçar troca de senhas de todas as contas comprometidas</td><td>Segurança da Informação</td></tr>
+                        <tr><td><strong>Reforço de Configuração</strong></td><td>Revisar permissões (SUID/Sudoers), desabilitar serviços desnecessários</td><td>Equipe de Hardening</td></tr>
+                        <tr><td><strong>Implementação de MFA</strong></td><td>MFA para todos os acessos administrativos remotos</td><td>Administradores de Rede</td></tr>
+                    </tbody>
+                </table>
+                
+                <h4>VERIFICAÇÃO PÓS-ERRADICAÇÃO</h4>
+                <div style="background-color: #1a1a1a; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #EC6800;">
+                    <ul>
+                        <li>✅ Confirmar que todos os arquivos maliciosos foram removidos</li>
+                        <li>✅ Validar que contas comprometidas foram resetadas com MFA ativo</li>
+                        <li>✅ Testar novos controles de acesso sem impedir uso legítimo</li>
+                        <li>✅ Verificar via logs que não há mais comunicação com IPs C2</li>
+                        <li>✅ Confirmar correção de todas vulnerabilidades exploradas</li>
+                        <li>✅ Validar performance normal do sistema</li>
+                        <li>✅ Documentar todas as ações de erradicação</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Fase 6: Recuperação -->
+            <h3>Fase 6: Recuperação</h3>
+            <p>Restaurar os serviços de forma segura e controlada, garantindo a normalização das operações.</p>
+            <button class="btn-details" onclick="toggleDetails('d6_rec')">PROCEDIMENTOS DE RECUPERAÇÃO ↓</button>
+            <div id="d6_rec" class="extra-info">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin: 20px 0;">
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px;">
+                        <h4>Sanitização de Backups</h4>
+                        <p>Restaurar a partir de backups limpos (anteriores à intrusão).</p>
+                        <ul><li>Verificação de integridade (checksum)</li><li>Teste em ambiente isolado</li><li>Varredura pós-restauração</li></ul>
+                    </div>
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px;">
+                        <h4>Reconfiguração de Acessos</h4>
+                        <p>Refinar regras de Firewall/WAF baseado nos padrões do ataque.</p>
+                        <ul><li>Bloquear IPs atacantes</li><li>Atualizar assinaturas IDS/IPS</li><li>Configurar alertas específicos</li></ul>
+                    </div>
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px;">
+                        <h4>Alertas de Integridade (FIM)</h4>
+                        <p>Monitorar alterações em arquivos sensíveis.</p>
+                        <ul><li>Ferramentas: Tripwire, AIDE, OSSEC</li><li>Monitorar /etc, /bin, /usr/bin</li><li>Integrar com sistema de tickets</li></ul>
+                    </div>
+                </div>
+                
+                <h4>TESTES DE VALIDAÇÃO PÓS-COMPROMETIMENTO</h4>
+                <table class="tabela-evidencias">
+                    <thead><tr><th>TESTE</th><th>OBJETIVO</th><th>CRITÉRIO</th></tr></thead>
+                    <tbody>
+                        <tr><td>Scan de Vulnerabilidade</td><td>Verificar correção da CVE</td><td>Sem vulnerabilidades críticas</td></tr>
+                        <tr><td>Integridade de Arquivos</td><td>Confirmar que arquivos não foram alterados</td><td>Hashes coincidem com baseline</td></tr>
+                        <tr><td>Auditoria de Contas</td><td>Validar acesso apenas de usuários legítimos</td><td>100% dos usuários catalogados</td></tr>
+                        <tr><td>Teste de Invasão Pontual</td><td>Simular técnica usada pelo invasor</td><td>Exploração bloqueada pelo sistema</td></tr>
+                        <tr><td>Validação de MFA</td><td>Testar exigência do segundo fator</td><td>Acesso negado sem token</td></tr>
+                        <tr><td>Análise de Conexões Outbound</td><td>Monitorar comunicação com C2</td><td>Ausência de conexões suspeitas</td></tr>
+                        <tr><td>Validação de Performance</td><td>Verificar operação sem processos ocultos</td><td>Uso de recursos dentro do baseline</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Fase 7: Pós-Incidente -->
+            <h3>Fase 7: Pós-Incidente</h3>
+            <p>Compreender a dinâmica da intrusão para fortalecer a infraestrutura e evitar novas violações.</p>
+            <button class="btn-details" onclick="toggleDetails('d7_pos')">LIÇÕES APRENDIDAS ↓</button>
+            <div id="d7_pos" class="extra-info">
+                <h4>ANÁLISE DE CAUSA RAIZ (ROOT CAUSE ANALYSIS)</h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin: 20px 0;">
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px;">
+                        <h4>Falhas de Detecção</h4>
+                        <ul><li>Assinaturas desatualizadas no IDS/IPS</li><li>Thresholds de alerta muito altos</li><li>Falta de monitoramento em camadas específicas</li><li>Logs não coletados ou analisados</li></ul>
+                    </div>
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px;">
+                        <h4>Falhas de Prevenção</h4>
+                        <ul><li>Patches de segurança não aplicados</li><li>Senhas fracas ou serviços desnecessários</li><li>Falta de segmentação de rede</li><li>Ausência de MFA</li></ul>
+                    </div>
+                    <div style="background-color: #1a1a1a; padding: 15px; border-radius: 8px;">
+                        <h4>Falhas de Resposta</h4>
+                        <ul><li>Processos de escalonamento lentos</li><li>Falta de playbooks específicos</li><li>Comunicação ineficiente</li><li>Falta de treinamento</li></ul>
+                    </div>
+                </div>
+                
+                <h4>DOCUMENTAÇÃO DO INCIDENTE - LINHA DO TEMPO</h4>
+                <table class="tabela-evidencias">
+                    <thead><tr><th>DATA/HORA</th><th>EVENTO</th><th>AÇÃO TOMADA</th><th>RESPONSÁVEL</th></tr></thead>
+                    <tbody>
+                        <tr><td>DD/MM HH:MM</td><td>Primeiro indicador de comprometimento</td><td>Alert gerado no SIEM</td><td>Sistema Automático</td></tr>
+                        <tr><td>DD/MM HH:MM</td><td>Validação do incidente</td><td>Análise inicial, coleta de evidências</td><td>Analista de Segurança</td></tr>
+                        <tr><td>DD/MM HH:MM</td><td>Confirmação de comprometimento</td><td>Acionamento do plano de resposta</td><td>Líder da Equipe</td></tr>
+                        <tr><td>DD/MM HH:MM</td><td>Início das ações de contenção</td><td>Isolamento do servidor</td><td>Equipe de Redes</td></tr>
+                        <tr><td>DD/MM HH:MM</td><td>Análise forense completa</td><td>Coleta de evidências</td><td>Equipe Forense</td></tr>
+                        <tr><td>DD/MM HH:MM</td><td>Erradicação e recuperação</td><td>Limpeza do sistema, restauração</td><td>Administradores</td></tr>
+                        <tr><td>DD/MM HH:MM</td><td>Fechamento do incidente</td><td>Validação final, documentação</td><td>Gestor de Incidentes</td></tr>
+                    </tbody>
+                </table>
+                
+                <h4>PLANO DE AÇÃO COM PRAZOS DEFINIDOS</h4>
+                <table class="tabela-evidencias">
+                    <thead><tr><th>ID</th><th>AÇÃO DE MELHORIA</th><th>RESPONSÁVEL</th><th>PRAZO</th><th>STATUS</th></tr></thead>
+                    <tbody>
+                        <tr><td>PA-001</td><td>Implementar MFA obrigatório para todos os acessos administrativos</td><td>Equipe de Autenticação</td><td>30 dias</td><td>PENDENTE</td></tr>
+                        <tr><td>PA-002</td><td>Atualizar playbook de resposta a incidentes</td><td>CSIRT</td><td>15 dias</td><td>PENDENTE</td></tr>
+                        <tr><td>PA-003</td><td>Implementar segmentação de rede entre servidores</td><td>Equipe de Redes</td><td>60 dias</td><td>PENDENTE</td></tr>
+                        <tr><td>PA-004</td><td>Treinamento de resposta a incidentes</td><td>Gestão de Pessoas</td><td>45 dias</td><td>AGENDADO</td></tr>
+                        <tr><td>PA-005</td><td>Implementar monitoramento de integridade de arquivos (FIM)</td><td>Equipe de Monitoramento</td><td>30 dias</td><td>PENDENTE</td></tr>
+                    </tbody>
+                </table>
+                
+                <h4>REUNIÃO DE LIÇÕES APRENDIDAS</h4>
+                <div style="background-color: #1a1a1a; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #EC6800;">
+                    <p><strong>Foco da discussão:</strong></p>
+                    <ul>
+                        <li>O que funcionou bem na contenção e resposta?</li>
+                        <li>O que atrasou a erradicação do invasor?</li>
+                        <li>Quais controles de identidade falharam?</li>
+                        <li>Como a comunicação pode ser melhorada?</li>
+                        <li>Quais ferramentas foram mais/menos úteis?</li>
+                    </ul>
+                    <div style="margin-top: 15px; padding: 15px; background-color: #0a0a0a; border-radius: 8px;">
+                        <h5>Template de Ata da Reunião:</h5>
+                        <ul>
+                            <li><strong>Data/Hora:</strong> [Preencher]</li>
+                            <li><strong>Participantes:</strong> [Listar nomes]</li>
+                            <li><strong>Incidente:</strong> [Resumo breve]</li>
+                            <li><strong>Pontos Positivos:</strong> [O que funcionou]</li>
+                            <li><strong>Áreas de Melhoria:</strong> [O que melhorar]</li>
+                            <li><strong>Ações Corretivas:</strong> [Plano com prazos]</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEÇÃO 5: FORMULÁRIO DE EVIDÊNCIAS -->
+    <div class="card-secao">
+        <div class="card-header" onclick="toggleCard(this)">
+            <h3>5. Formulário de Registro de Evidências</h3>
+            <span class="icone-seta">▼</span>
+        </div>
+        <div class="card-conteudo">
+            <p>A coleta estruturada de evidências é fundamental para auditorias, análise forense e relatórios pós-incidente. Este formulário garante a padronização dos dados e a integridade da cadeia de custódia.</p>
+            
+            <div class="form-container">
+                <form id="incidentForm">
+                    <h4 class="section-title">1. IDENTIFICAÇÃO INICIAL</h4>
+                    <div class="title-bar"></div>
+                    <div class="mb-3"><label class="form-label">Analista Responsável:</label><input type="text" id="analista" class="form-control"></div>
+                    <div class="mb-3"><label class="form-label">ID do Incidente (Chamado):</label><input type="text" id="incidente_id" class="form-control"></div>
+                    <div class="mb-3"><label class="form-label">Servidor Comprometido:</label><input type="text" id="servidor" class="form-control"></div>
+                    <div class="row mb-3">
+                        <div class="col-md-6"><label class="form-label">Sistema Operacional:</label><input type="text" id="so" class="form-control"></div>
+                        <div class="col-md-6"><label class="form-label">Função do Servidor:</label><select id="funcao" class="form-select"><option>Servidor Web</option><option>Banco de Dados</option><option>Servidor de Arquivos</option><option>Active Directory</option></select></div>
+                    </div>
+
+                    <h4 class="section-title">2. LINHA DO TEMPO E DETECÇÃO</h4>
+                    <div class="title-bar"></div>
+                    <div class="row mb-3"><div class="col-md-4"><label>Data/Hora Detecção:</label></div><div class="col-md-4"><input type="date" id="data_deteccao" class="form-control"></div><div class="col-md-4"><input type="time" id="hora_deteccao" class="form-control"></div></div>
+                    <div class="mb-3"><label class="form-label me-3">Servidor isolado da rede?</label><div class="form-check form-check-inline"><input type="radio" name="isolamento" value="SIM"> <label>SIM</label></div><div class="form-check form-check-inline"><input type="radio" name="isolamento" value="NÃO"> <label>NÃO</label></div></div>
+
+                    <h4 class="section-title">3. INVESTIGAÇÃO E ANÁLISE FORENSE</h4>
+                    <div class="title-bar"></div>
+                    <div class="mb-3"><label class="form-label">Vetor de Ataque Provável:</label><select id="vetor" class="form-select"><option>Exploração de Vulnerabilidade</option><option>Credenciais Comprometidas</option><option>Malware/Backdoor</option></select></div>
+                    <div class="mb-3"><label class="form-label">Endereço IP de Origem:</label><input type="text" id="ip_origem" class="form-control"></div>
+                    <div class="mb-3"><label class="form-label">Evidências coletadas:</label><div class="form-check"><input type="checkbox" value="Memória RAM (dump)"> Memória RAM</div><div class="form-check"><input type="checkbox" value="Imagem Forense do Disco"> Imagem Forense</div><div class="form-check"><input type="checkbox" value="Logs de Sistema"> Logs de Sistema</div></div>
+
+                    <h4 class="section-title">4. AÇÕES DE ERRADICAÇÃO</h4>
+                    <div class="title-bar"></div>
+                    <div class="mb-3"><label>Processos maliciosos removidos?</label><div class="form-check form-check-inline"><input type="radio" name="processos" value="SIM"> SIM</div><div class="form-check form-check-inline"><input type="radio" name="processos" value="NÃO"> NÃO</div></div>
+                    <div class="mb-3"><label>Backdoors removidos?</label><div class="form-check form-check-inline"><input type="radio" name="backdoor" value="SIM"> SIM</div><div class="form-check form-check-inline"><input type="radio" name="backdoor" value="NÃO"> NÃO</div></div>
+
+                    <h4 class="section-title">5. CONCLUSÃO E IMPACTO</h4>
+                    <div class="title-bar"></div>
+                    <div class="mb-3"><label>Classificação Final de Impacto:</label><div class="form-check"><input type="radio" name="imp" value="Baixo"> Baixo</div><div class="form-check"><input type="radio" name="imp" value="Médio"> Médio</div><div class="form-check"><input type="radio" name="imp" value="Alto"> Alto</div><div class="form-check"><input type="radio" name="imp" value="Crítico"> Crítico</div></div>
+                    <div class="mb-3"><label>Tempo de indisponibilidade:</label><input type="text" id="tempo_indisp" class="form-control"></div>
+                    <div class="mb-3"><label>Observações:</label><textarea id="obs" class="form-control" rows="3"></textarea></div>
+
+                    <div class="d-grid gap-3 d-md-flex justify-content-md-center">
+                        <button type="button" onclick="gerarPDFEvidencias()" class="btn-acordeao">GERAR RELATÓRIO PDF</button>
+                        <button type="reset" class="btn-acordeao">LIMPAR FORMULÁRIO</button>
+                    </div>
+                </form>
+                <p class="text-muted mt-3" style="font-size:10pt; text-align:center;">Instruções: Após o preenchimento, exporte os dados e anexe ao ticket oficial.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONCLUSÃO -->
+    <div style="margin: 2rem 0 1rem 0; padding: 1.6rem; border: 2px solid #EC6800; border-radius: 32px; background: #0a0a0a;">
+        <h3 style="margin: 0 0 0.8rem 0; color:#EC6800;">Conclusão</h3>
+        <p>A adoção deste playbook consolida as melhores práticas para resposta a incidentes de segurança em servidores, cobrindo desde a preparação e checklist até a coleta forense e pós-incidente. A aplicação sistemática das fases NIST, aliada ao mapeamento de vetores de ataque e ao registro estruturado de evidências, permite que as equipes de segurança atuem com agilidade, eficácia e rastreabilidade. A segurança da informação é um processo contínuo de melhoria e cada incidente tratado fortalece as defesas e aprimora a resiliência da infraestrutura crítica.</p>
+        <div class="badge-laranja" style="margin-top: 12px;">Playbook de Resposta a Incidentes – Comprometimento de Servidores. Baseado no NIST SP 800-61.</div>
+    </div>
+
+    <footer>Desenvolvido por: Elzilene Montanha Machado 2026</footer>
+</div>
+
+<!-- MODAIS COMPLETOS PARA TIPOS DE ATAQUE COM CAMPOS DE IMAGEM -->
+<!-- MODAL 1 - ACESSO E CONTROLE DE PRIVILÉGIOS -->
+<div id="modal-acesso" class="modal"><div class="modal-content"><span class="close" onclick="closeModal('modal-acesso')">&times;</span><div class="modal-header"><h2>Acesso e Controle de Privilégios</h2></div><div class="img-container"><img src="imagens/acesso.png" alt="Controle de Acesso"></div><div class="section"><h4>Descrição do Vetor</h4><p>Gerencia privilégios administrativos e de usuários, aplicando o princípio do menor privilégio para evitar escalonamento de ataques e roubo de dados.</p><h4>Principais Aspectos da Gestão de Acessos e Privilégios</h4><ul><li>Controle de Acesso Baseado em Funções (RBAC)</li><li>Princípio do Menor Privilégio</li><li>Gerenciamento de Acesso Privilegiado (PAM)</li><li>Monitoramento e Auditoria</li><li>Cofre de Senhas</li><li>Autenticação Forte (MFA)</li></ul><h4>Melhores Práticas</h4><ul><li>Definir papéis e responsabilidades de forma clara</li><li>Revisar e auditar permissões regularmente</li><li>Implementar autenticação forte e multifator (MFA)</li><li>Automatizar atribuição de funções</li><li>Utilizar cofres de senhas</li></ul></div><div class="playbook-steps"><div class="step"><strong>Contenção:</strong> Bloqueio da conta, reset de MFA e logout de sessões.</div><div class="step"><strong>Erradicação:</strong> Auditoria de regras e remoção de backdoors.</div><div class="step"><strong>Recuperação:</strong> Reset de credenciais e validação de permissões.</div></div></div></div>
+
+<!-- MODAL 2 - ROUBO DE DADOS E EXFILTRAÇÃO -->
+<div id="modal-dados" class="modal"><div class="modal-content"><span class="close" onclick="closeModal('modal-dados')">&times;</span><div class="modal-header"><h2>Roubo de Dados e Exfiltração</h2></div><div class="img-container"><img src="imagens/exfiltracao.png" alt="Exfiltração "></div><div class="section"><h4>Descrição do Vetor</h4><p>Transferência de grandes volumes de dados via protocolos como HTTPS, FTP ou DNS Tunneling.</p><h4>Métodos e Vetores de Ataque Comuns</h4><ul><li>Phishing e Engenharia Social</li><li>Malware e Ransomware</li><li>Exploração de Vulnerabilidades de Software</li><li>Ameaças Internas (Insider Threats)</li><li>Túneis e Canais de Comunicação Ocultos</li><li>Roubo de Credenciais</li></ul><h4>Medidas de Prevenção e Mitigação</h4><ul><li>Controles de Acesso Fortes (MFA, least privilege)</li><li>Criptografia de Dados (repouso e trânsito)</li><li>Atualizações e Gerenciamento de Patches</li><li>Segmentação de Rede</li><li>Monitoramento e Auditoria de Logs</li><li>Ferramentas de Prevenção de Perda de Dados (DLP)</li><li>Treinamento de Conscientização</li><li>Auditorias e Testes de Penetração</li></ul></div><div class="playbook-steps"><div class="step"><strong>Contenção:</strong> Isolamento do host e bloqueio de tráfego de saída (Egress).</div><div class="step"><strong>Erradicação:</strong> Identificação do script de exfiltração e limpeza de C2.</div><div class="step"><strong>Recuperação:</strong> Auditoria de logs (DLP) para mensurar o impacto.</div></div></div></div>
+
+<!-- MODAL 3 - PERSISTÊNCIA E MOVIMENTAÇÃO LATERAL -->
+<div id="modal-lateral" class="modal"><div class="modal-content"><span class="close" onclick="closeModal('modal-lateral')">&times;</span><div class="modal-header"><h2>Persistência e Movimentação Lateral</h2></div><div class="img-container"><img src="imagens/persistencia.png" alt="Movimentação Lateral"></div><div class="section"><h4>Descrição do Vetor</h4><p>Exploração de protocolos como SMB, RPC e WMI para saltar entre servidores internos.</p><h4>Persistência em Servidores - Técnicas Comuns</h4><ul><li>Serviços e Tarefas Agendadas</li><li>Modificação de Registros (Windows)</li><li>Web Shells</li><li>Contas de Usuário Criadas</li><li>Chaves SSH (Linux/Unix)</li></ul><h4>Movimentação Lateral - Técnicas Comuns</h4><ul><li>Pass-the-Hash (PtH) / Pass-the-Ticket (PtT)</li><li>Uso de Ferramentas Legítimas (Living off the Land)</li><li>Internal Spear Phishing</li><li>Exploração de Compartilhamentos de Rede</li></ul><h4>Prevenção e Detecção</h4><ul><li>Segurança de Identidade (MFA)</li><li>Princípio do Menor Privilégio</li><li>Segmentação de Rede</li><li>Monitoramento (SIEM/EDR)</li><li>Gestão de Patches</li></ul></div><div class="playbook-steps"><div class="step"><strong>Contenção:</strong> Microsegmentação de rede e isolamento de VLANs.</div><div class="step"><strong>Erradicação:</strong> Remoção de tickets Kerberos e ferramentas de hacking.</div><div class="step"><strong>Recuperação:</strong> Implementação de políticas de Privilégios.</div></div></div></div>
+
+<!-- MODAL 4 - INFRAESTRUTURA E ABUSO DE RECURSOS -->
+<div id="modal-recursos" class="modal"><div class="modal-content"><span class="close" onclick="closeModal('modal-recursos')">&times;</span><div class="modal-header"><h2>Infraestrutura e Abuso de Recursos</h2></div><div class="img-container"><img src="imagens/abuso.png" alt="Abuso de Recursos"></div><div class="section"><h4>Descrição do Vetor</h4><p>Injeção de binários de mineração (Cryptojacking) ou scripts de automação de botnets.</p><h4>Principais Formas de Abuso de Recursos</h4><ul><li>Mineração de Criptomoedas (Cryptojacking)</li><li>Ataques DDoS (Negação de Serviço)</li><li>Armazenamento de Dados Ilícitos</li><li>Spamming</li><li>Peculato Digital</li></ul><h4>Impactos da Falta de Gestão</h4><ul><li>Desempenho Degradado</li><li>Altos Custos (especialmente em nuvem)</li><li>Danos à Reputação</li><li>Interrupção de Serviços</li></ul><h4>Melhores Práticas de Segurança e Monitoramento</h4><ul><li>Monitoramento Ativo (CPU, RAM, tráfego)</li><li>Zero Trust (Confiança Zero)</li><li>Manutenção Preventiva</li><li>Gestão de Ativos</li><li>Política de Segurança e auditorias regulares</li></ul></div><div class="playbook-steps"><div class="step"><strong>Contenção:</strong> Encerramento de processos de alta CPU e suspensão de cronjobs.</div><div class="step"><strong>Erradicação:</strong> Remoção de arquivos maliciosos e bins ocultos.</div><div class="step"><strong>Recuperação:</strong> Monitoramento de performance e patching do OS.</div></div></div></div>
+
+<!-- MODAL 5 - ATAQUE DDOS -->
+<div id="modal-ddos" class="modal"><div class="modal-content"><span class="close" onclick="closeModal('modal-ddos')">&times;</span><div class="modal-header"><h2>Ataque DDoS</h2></div><div class="img-container"><img src="imagens/ddos.png" alt="Ataque DDoS"></div><div class="section"><h4>Descrição do Vetor</h4><p>Ataques volumétricos externos (UDP/TCP Flood) ou de Camada 7 (HTTP Flood).</p><h4>Funcionamento</h4><p>Os invasores usam uma rede de "zumbis" (computadores comprometidos) para enviar solicitações simultâneas ao alvo, esgotando sua capacidade de resposta.</p><h4>Tipos Comuns</h4><ul><li>Volumétricos: Satura a largura de banda</li><li>Protocolo: Explora vulnerabilidades nas camadas 3 e 4</li><li>Camada de Aplicação (L7): Foca em aplicações web</li></ul><h4>Consequências</h4><ul><li>Queda do serviço</li><li>Interrupção de operações</li><li>Prejuízos financeiros</li><li>Danos à reputação</li></ul><h4>Mitigação</h4><ul><li>Serviços de proteção baseados em nuvem</li><li>Firewalls de aplicação web (WAF)</li><li>Redes Anycast</li><li>Balanceadores de carga</li><li>Monitoramento contínuo (SIEM/EDR)</li><li>Planos de resposta a incidentes</li></ul></div><div class="playbook-steps"><div class="step"><strong>Detecção:</strong> Alerta de SIEM por anomalia de tráfego.</div><div class="step"><strong>Contenção:</strong> Ativação de Scrubbing Center e Geo-blocking.</div><div class="step"><strong>Recuperação:</strong> Limpeza de caches e monitoramento de banda.</div></div></div></div>
+
+<!-- MODAL 6 - ATAQUE DOS -->
+<div id="modal-dos" class="modal"><div class="modal-content"><span class="close" onclick="closeModal('modal-dos')">&times;</span><div class="modal-header"><h2>Ataque DoS</h2></div><div class="img-container"><img src="imagens/Dos.png" alt="Ataque DoS"></div><div class="section"><h4>Descrição do Vetor</h4><p>Esgotamento de recursos de um serviço específico através de vulnerabilidades conhecidas.</p><h4>Ataques Históricos Comuns de DoS</h4><ul><li>Ataque Smurf</li><li>Inundação Ping</li><li>Ping da Morte</li></ul><h4>Impactos</h4><ul><li>Indisponibilidade de serviços</li><li>Interrupção de operações críticas</li><li>Perda de confiança</li></ul><h4>Mitigação</h4><ul><li>Atualização de sistemas (patches)</li><li>Configuração adequada de rede</li><li>Firewalls e IDS/IPS</li><li>Monitoramento contínuo</li></ul></div><div class="playbook-steps"><div class="step"><strong>Contenção:</strong> Rate Limiting local e filtragem de IPs ofensivos.</div><div class="step"><strong>Erradicação:</strong> Aplicação de patches de software e hardening.</div><div class="step"><strong>Recuperação:</strong> Reinicialização controlada de serviços.</div></div></div></div>
+
+<script>
+    function toggleCard(header) {
+        const card = header.closest('.card-secao');
+        const conteudo = card.querySelector('.card-conteudo');
+        const seta = header.querySelector('.icone-seta');
+        if (conteudo.classList.contains('aberto')) {
+            conteudo.classList.remove('aberto');
+            seta.innerHTML = '▼';
+        } else {
+            conteudo.classList.add('aberto');
+            seta.innerHTML = '▲';
+        }
+    }
+
+    function toggleDetails(id) {
+        const el = document.getElementById(id);
+        el.style.display = (el.style.display === 'block') ? 'none' : 'block';
+    }
+
+    function openModal(id) { document.getElementById(id).style.display = 'block'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    window.onclick = function(e) { if (e.target.classList && e.target.classList.contains('modal')) e.target.style.display = 'none'; }
+
+    function gerarPDFEvidencias() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.setFont('helvetica');
+        doc.setFontSize(16);
+        doc.text('FORMULÁRIO DE REGISTRO DE EVIDÊNCIAS', 20, 20);
+        doc.setFontSize(10);
+        doc.text('Comprometimento de Servidor', 20, 27);
+        let y = 40;
+        doc.setFontSize(11);
+        doc.text(`Analista: ${document.getElementById('analista')?.value || '---'}`, 20, y); y+=7;
+        doc.text(`ID Incidente: ${document.getElementById('incidente_id')?.value || '---'}`, 20, y); y+=7;
+        doc.text(`Servidor: ${document.getElementById('servidor')?.value || '---'}`, 20, y); y+=7;
+        doc.save(`evidencias_${Date.now()}.pdf`);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const primeiroCard = document.querySelector('.card-secao .card-conteudo');
+        if (primeiroCard) { primeiroCard.classList.add('aberto'); const seta = document.querySelector('.card-secao .icone-seta'); if(seta) seta.innerHTML = '▲'; }
+        document.querySelectorAll('input[type=checkbox]').forEach(cb => { let saved = localStorage.getItem(cb.id); if(saved !== null) cb.checked = (saved === 'true'); cb.addEventListener('change', () => localStorage.setItem(cb.id, cb.checked)); });
+    });
+    document.getElementById('save-btn')?.addEventListener('click', () => { document.querySelectorAll('input[type=checkbox]').forEach(cb => localStorage.setItem(cb.id, cb.checked)); alert('Checklist salvo!'); });
+    document.getElementById('clear-btn')?.addEventListener('click', () => { if(confirm('Limpar tudo?')) document.querySelectorAll('input[type=checkbox]').forEach(cb => { cb.checked = false; localStorage.removeItem(cb.id); }); });
+</script>
+</body>
+</html>
